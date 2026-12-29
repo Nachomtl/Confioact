@@ -1,5 +1,5 @@
 /* Confío · parte actualizable. Sin nombres ni marcas personales: este archivo es público. */
-window.CONFIO_V = 1;
+window.CONFIO_V = 2;
 (function () {
 const DIAS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], DIASL = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const TIPOS = {A:['Gym A','Salto y sprint'],B:['Gym B','Balón y un poco de salto'],R:['Rodaje','Suave, sin agobios'],P1:['Pista 1','Academia'],P2:['Pista 2','Academia']};
@@ -66,6 +66,7 @@ nav button{flex:1;background:none;font-size:12px;color:var(--m);padding:6px 0}na
 #sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}#sheet>div{background:var(--c);width:100%;max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
 #sheet button.full{width:100%;margin-top:8px;text-align:left}
 #timer{position:fixed;bottom:80px;left:14px;right:14px;background:var(--a);color:#1b1400;border-radius:14px;padding:12px;text-align:center;font-weight:700;display:none;z-index:4}
+#sheet{z-index:10}#reto{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;z-index:8}#reto h2{font-size:32px;margin:0}#reto button{width:100%;max-width:320px;font-size:22px;padding:16px}
 #splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;transition:opacity .4s}`;document.head.appendChild(s)}
 
 function sheet(h){el('sheet').innerHTML='<div>'+h+'<button class="full" data-a="close">Cerrar</button></div>';el('sheet').style.display='flex'}
@@ -170,6 +171,7 @@ document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-a]');if(!b){if(ev.target.id==='sheet')cierra();return}
  const {a,x,w,t,i,id,d,p,r}=b.dataset;
  if(a==='close')return cierra();
+ if(a==='si'||a==='no'){const R=el('reto');R.innerHTML=escudo(110)+'<h2>'+(a==='si'?'Así se habla. ¡A por ello!':'Hoy dudas, y no pasa nada. Yo confío en ti.')+'</h2>';return setTimeout(()=>R.remove(),a==='si'?1100:2200)}
  if(a==='tab'){tab=x;render();scrollTo(0,0)}
  else if(a==='sem'){semana=add(semana,+x);render()}
  else if(a==='dia'){const W=D.weeks[semana]||(D.weeks[semana]={});if(W[t]===+i)delete W[t];else W[t]=+i;save();render()}
@@ -202,7 +204,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('change',ev=>{if(ev.target.id!=='fich')return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.weeks||!o.log)throw 0;D=Object.assign({},base,o);save();cierra();render()}catch(e){sheet('<b>Ese archivo no es una copia de Confío.</b>')}};r.readAsText(ev.target.files[0])});
 
 css();
-document.body.innerHTML=`<div class="wm">${escudo(300)}</div><header>${escudo(30)}<h1>Confío</h1></header><main id="app"></main><nav id="nav"></nav><div id="timer"></div><div id="sheet"></div><div id="splash">${escudo(130)}<h1 style="margin-top:14px">Confío</h1><div class="m">en ti</div></div>`;
+document.body.innerHTML=`<div class="wm">${escudo(300)}</div><header>${escudo(30)}<h1>Confío</h1></header><main id="app"></main><nav id="nav"></nav><div id="timer"></div><div id="sheet"></div><div id="reto">${escudo(110)}<h2>¿Vas a lograrlo?</h2><div class="m" id="retotxt">Di sí o no</div><button class="g" data-a="si">Sí</button><button data-a="no">No</button></div><div id="splash">${escudo(130)}<h1 style="margin-top:14px">Confío</h1><div class="m">en ti</div></div>`;
 render();avisos();
 setTimeout(()=>{const s=el('splash');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),400)}},1100);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='hoy')render()});
