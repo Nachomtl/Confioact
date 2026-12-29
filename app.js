@@ -1,5 +1,5 @@
 /* Confío · parte actualizable. Sin nombres ni marcas personales: este archivo es público. */
-window.CONFIO_V = 3;
+window.CONFIO_V = 4;
 (function () {
 const DIAS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], DIASL = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const TIPOS = {A:['Gym A','Salto y sprint'],B:['Gym B','Balón y un poco de salto'],R:['Rodaje','Suave, sin agobios'],P1:['Pista 1','Academia'],P2:['Pista 2','Academia']};
@@ -46,7 +46,7 @@ const sesiones=()=>{const r=[];for(const w in D.weeks)for(const t in D.weeks[w])
 function racha(){let n=0;const s=sesiones().filter(x=>x.d<hoy()||x.l).reverse();for(const x of s){if(x.l&&x.l.ok)n++;else if(x.l||x.t[0]!=='P')break}return n}
 
 /* ---------- pantallas ---------- */
-let tab='hoy', ses=null, modo='', semana=lunes(hoy());
+let rtipo='S', tab='hoy', ses=null, modo='', semana=lunes(hoy());
 const escudo=(z)=>`<svg width="${z}" height="${z*1.15}" viewBox="0 0 100 115" aria-hidden="true"><path d="M8 12 Q50 -4 92 12 L90 62 Q84 96 50 112 Q16 96 10 62Z" fill="#14387f" stroke="#f2c14e" stroke-width="5"/><g fill="#fff">${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${18+i*8}" y="${i%2?33:25}" width="8" height="8"/>`).join('')}</g><path d="M50 90 C20 70 27 50 40 52 C46 53 50 59 50 59 C50 59 54 53 60 52 C73 50 80 70 50 90Z" fill="#e5484d"/><circle cx="50" cy="15" r="4" fill="#f2c14e"/><circle cx="34" cy="17" r="3" fill="#f2c14e"/><circle cx="66" cy="17" r="3" fill="#f2c14e"/></svg>`;
 function css(){const s=document.createElement('style');s.textContent=`
 :root{--bg:#0b1630;--c:#14244a;--t:#eef3ff;--m:#9fb0d6;--a:#f2c14e;--ok:#3ecf8e;--no:#e5484d}
@@ -102,9 +102,8 @@ function series(e){const f=fase();return e.s==='F'?f[2]+' x '+f[3]:e.s}
 function variante(e){if(modo==='casa'&&e.h)return e.h;return e.v[(D.choice[e.id]||0)%e.v.length]}
 function vSesion(){
  const t=ses.t, f=fase();
- let o=`<div class="row"><button data-a="tab" data-x="hoy">‹ Volver</button><b class="f">${TIPOS[t][0]} · ${modo==='expres'?'versión exprés':modo==='casa'?'en casa':TIPOS[t][1]}</b></div>`;
- if(t==='R'){const min=hoy()<'2027-01-11'?20:hoy()<'2027-02-01'?25:30;
-  return o+`<div class="card"><b>${modo==='expres'?15:min} minutos suaves</b><div>Ritmo en el que puedas hablar. Vale pista, calle, cinta, elíptica o bici.</div></div><div class="card"><label>Minutos hechos<input id="rmin" inputmode="numeric" value="${modo==='expres'?15:min}"></label><div class="row"><button class="g f" data-a="fin">Terminado</button></div></div>`}
+ let o=`<div class="row"><button data-a="tab" data-x="hoy">‹ Volver</button><b class="f">${TIPOS[t][0]} · ${modo==='expres'?'versión exprés':modo==='casa'?'en casa':t==='R'?(rtipo==='F'?'Fartlek':'Suave'):TIPOS[t][1]}</b></div>`;
+ if(t==='R')return o+vRodaje();
  o+=`<div class="card m">Calienta 8 minutos: trote o bici suave, movilidad de cadera y tobillo, skipping y 2 aceleraciones.</div>`;
  let l=lista(t); if(modo==='expres')l=l.slice(0,4);
  const hechas=D.sets[ses.key]||{};
@@ -116,6 +115,24 @@ function vSesion(){
  o+=`<div class="row"><button class="f" data-a="nuevo">+ Añadir ejercicio</button><button class="f" data-a="quitados">Recuperar quitados</button></div><div class="row"><button class="g f" data-a="fin">Sesión terminada</button></div>`;
  return o;
 }
+const rods=()=>Object.keys(D.rod).sort().map(d=>Object.assign({d},typeof D.rod[d]==='object'?D.rod[d]:{min:D.rod[d]}));
+const num=v=>String(Math.round(v*100)/100).replace('.',',');
+const ritmo=r=>{const s=Math.round(r.min*60/r.km);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' min/km'};
+function vRodaje(){
+ const min=modo==='expres'?15:hoy()<'2027-01-11'?20:hoy()<'2027-02-01'?25:30, reps=modo==='expres'?5:hoy()<'2027-02-01'?6:8, far=rtipo==='F';
+ return `<div class="row"><button class="f ${far?'':'p'}" data-a="rtipo" data-x="S">Suave</button><button class="f ${far?'p':''}" data-a="rtipo" data-x="F">Fartlek</button></div>
+ <div class="card">${far?`<b>Fartlek</b><div>5 minutos suaves<br>${reps} veces: 1 minuto alegre + 1 minuto y medio suave<br>5 minutos suaves</div><div class="m">Alegre es ir rápido sin esprintar. Como mucho una semana sí y otra no, y nunca pegado a un día de pista.</div>`:`<b>${min} minutos suaves</b><div>Ritmo en el que puedas hablar. Vale pista, calle o cinta.</div>`}</div>
+ <div class="card"><label>Kilómetros<input id="rkm" inputmode="decimal" placeholder="ej. 3,5"></label><label>Minutos<input id="rmin" inputmode="numeric" value="${far?Math.round(10+reps*2.5):min}"></label><label>¿Cómo ha ido?<select id="rsens" style="width:100%"><option>Fácil</option><option selected>Bien</option><option>Duro</option></select></label><div class="row"><button class="g f" data-a="fin">Terminado</button></div></div>`;
+}
+function valora(r){
+ if(!r.km)return 'Minutos apuntados. La próxima vez pon también los kilómetros.';
+ const prev=rods().filter(x=>x.d<r.d&&x.km&&x.tipo===r.tipo).pop();
+ let t=num(r.km)+' km a '+ritmo(r)+'. ';
+ if(prev){const dk=r.km-prev.km;t+=dk>0.05?'Has hecho '+num(dk)+' km más que la última vez. ':dk<-0.05?'Hoy '+num(-dk)+' km menos que la última vez, no pasa nada. ':'Misma distancia que la última vez. ';
+  const ds=prev.min*60/prev.km-r.min*60/r.km;if(Math.abs(ds)>=5)t+='Vas '+Math.round(Math.abs(ds))+' s por km '+(ds>0?'más rápida. ':'más lenta. ')}
+ else t+='Primera referencia guardada. ';
+ return t+(r.sens==='Duro'?(r.tipo==='S'?'Si el suave se hace duro, la próxima ve más despacio.':'Buen esfuerzo. Descansa bien.'):r.sens==='Fácil'?'Te ha sobrado aire, muy buena señal.':'Buen trabajo.');
+}
 const fmt=(p,v)=>p==='m800'?Math.floor(v/60)+':'+String(Math.round(v%60)).padStart(2,'0'):String(v).replace('.',',')+PRUEBAS[p].u;
 function nota(p,v){const q=PRUEBAS[p],n=5+(v-q.cinco)/q.paso;return n<4.995?'aún no llega al 5':'nota '+Math.min(10,n).toFixed(1).replace('.',',')}
 function grafica(a,menos){if(a.length<2)return'';const v=a.map(x=>x.v),mi=Math.min(...v),ma=Math.max(...v)||1;const pts=v.map((y,i)=>{let r=ma===mi?.5:(y-mi)/(ma-mi);if(menos)r=1-r;return (8+i*284/(v.length-1))+','+(52-r*44)}).join(' ');return `<svg viewBox="0 0 300 60" width="100%"><polyline points="${pts}" fill="none" stroke="#f2c14e" stroke-width="3"/></svg>`}
@@ -125,6 +142,8 @@ function vProgreso(){
  for(const p in PRUEBAS){const a=D.tests.filter(x=>x.p===p).sort((a,b)=>a.d<b.d?-1:1),u=a[a.length-1],q=PRUEBAS[p];
   o+=`<div class="card"><b>${q.n}</b> ${u?`<span class="a">${fmt(p,u.v)} · ${nota(p,u.v)}</span>`:'<span class="m">sin marca todavía</span>'}<div class="m">El 5: ${fmt(p,q.cinco)} · El 7: ${fmt(p,+(q.cinco+2*q.paso).toFixed(2))}</div>${grafica(a,q.paso<0)}
   <div class="row"><input class="f" style="width:auto" id="t_${p}" placeholder="${p==='m800'?'ej. 3:25':'nueva marca'}"><button data-a="test" data-p="${p}">Guardar</button>${u?`<button data-a="borratest" data-p="${p}">Borrar última</button>`:''}</div></div>`}
+ const R=rods(), sem=R.filter(r=>lunes(r.d)===lunes(hoy())).reduce((n,r)=>n+(r.km||0),0);
+ o+=`<h2>Mis rodajes</h2><div class="card"><b>${num(sem)} km</b> esta semana · ${num(R.reduce((n,r)=>n+(r.km||0),0))} km en total${grafica(R.filter(r=>r.km).map(r=>({v:r.km})))}${R.slice(-6).reverse().map(r=>`<div class="m">${corto(r.d)} · ${r.tipo==='F'?'Fartlek':'Suave'} · ${r.km?num(r.km)+' km · '+ritmo(r)+' · ':''}${r.min} min</div>`).join('')||'<div class="m">Todavía ninguno.</div>'}</div>`;
  const kgs=Object.keys(D.kg).filter(i=>D.kg[i].length);
  if(kgs.length){o+='<h2>Mis pesos</h2>';for(const id of kgs){const e=EX.A.concat(EX.B,D.custom.A,D.custom.B).find(x=>x.id===id),a=D.kg[id];o+=`<div class="card"><b>${esc(e?(e.v[0][0]):id)}</b> <span class="a">${a[a.length-1].kg} kg</span>${grafica(a.map(x=>({v:x.kg})))}</div>`}}
  return o;
@@ -144,7 +163,7 @@ function pdf(){
  const p=(t,z,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(z||11);for(const l of doc.splitTextToSize(t,178)){if(y>282){doc.addPage();y=18}doc.text(l,16,y);y+=(z||11)*.48}};
  p('Confío · Mi rutina',18,1);y+=2;p('2 días de gimnasio, 2 de pista (academia) y 1 de rodaje.');
  for(const t of ['A','B']){y+=4;p(TIPOS[t][0]+': '+TIPOS[t][1],14,1);for(const e of lista(t)){y+=1.5;const v=e.v[(D.choice[e.id]||0)%e.v.length];p(v[0]+' · '+series(e),11,1);p(v[1]);const alt=e.v.filter(x=>x!==v).map(x=>x[0]);if(alt.length)p('Alternativas: '+alt.join('; '),10)}}
- y+=4;p('Rodaje',14,1);p('20 a 30 minutos suaves, a un ritmo en el que puedas hablar.');
+ y+=4;p('Rodaje',14,1);p('20 a 30 minutos suaves, a un ritmo en el que puedas hablar.');p('Alternativa, como mucho una semana sí y otra no: fartlek de 6 a 8 veces 1 minuto alegre + 1 minuto y medio suave.');
  y+=4;p('Fases',14,1);p('Hasta el 17/1: base 3 x 10. Del 18/1 al 21/2: fuerza 4 x 6. Del 22/2 al 21/3: potencia 4 x 4. Del 22 al 28/3: descarga 2 x 3 y test.');
  entrega('Confio-rutina.pdf',null,doc.output('datauristring').split(',')[1]);
 }
@@ -161,7 +180,7 @@ let tAv;function avisos(){clearTimeout(tAv);tAv=setTimeout(async()=>{
 
 /* ---------- acciones ---------- */
 let tInt;function descanso(s){clearInterval(tInt);const fin=Date.now()+s*1000,T=el('timer');T.style.display='block';const f=()=>{const r=Math.ceil((fin-Date.now())/1000);if(r<=0){clearInterval(tInt);T.style.display='none';navigator.vibrate&&navigator.vibrate(400)}else T.textContent='Descanso '+r+' s · toca para saltar'};f();tInt=setInterval(f,500);T.onclick=()=>{clearInterval(tInt);T.style.display='none'}}
-function abre(w,t,m){ses={w,t,key:hoy()+'|'+t};modo=m||'';tab='ses';cierra();render();scrollTo(0,0)}
+function abre(w,t,m){rtipo='S';ses={w,t,key:hoy()+'|'+t};modo=m||'';tab='ses';cierra();render();scrollTo(0,0)}
 function marca(w,t,ok){D.log[w+'|'+t]={ok,d:hoy()};save();cierra();render()}
 function mover(w,t){
  const dias=[];for(let i=0;i<10;i++){const d=add(hoy(),i);dias.push(d)}
@@ -182,6 +201,7 @@ document.addEventListener('click',ev=>{
  else if(a==='skip')marca(w,t,false)
  else if(a==='undo'){delete D.log[w+'|'+t];save();render()}
  else if(a==='nopuedo')sheet(`<b>No pasa nada. ¿Qué hacemos?</b><button class="full" data-a="mover" data-w="${w}" data-t="${t}">📅 Pasarla a otro día</button>${t[0]!=='P'?`<button class="full" data-a="modo" data-m="expres" data-w="${w}" data-t="${t}">⚡ Versión corta de 20 minutos</button>${t!=='R'?`<button class="full" data-a="modo" data-m="casa" data-w="${w}" data-t="${t}">🏠 En casa sin máquinas</button>`:''}`:''}<button class="full" data-a="skip" data-w="${w}" data-t="${t}">⏭️ Saltarla (la racha vuelve a cero)</button>`)
+ else if(a==='rtipo'){rtipo=x;render()}
  else if(a==='modo')abre(w,t,b.dataset.m)
  else if(a==='mover')mover(w,t)
  else if(a==='mueve'){const nw=lunes(d);if(D.weeks[nw]&&D.weeks[nw][t]!=null&&nw!==w)return sheet(`<b>Esa semana ya tienes ${TIPOS[t][0]}.</b><div class="m">Elige otro día o cámbiala desde Semana.</div>`);if(D.weeks[w])delete D.weeks[w][t];(D.weeks[nw]||(D.weeks[nw]={}))[t]=dow(d);save();cierra();render()}
@@ -193,7 +213,7 @@ document.addEventListener('click',ev=>{
  else if(a==='vuelve'){delete D.hidden[id];save();cierra();render()}
  else if(a==='nuevo')sheet('<b>Nuevo ejercicio</b><div class="row"><input id="nn" placeholder="Nombre"></div><div class="row"><input id="ns" placeholder="Series, ej. 3 x 10"></div><div class="row"><button class="p f" data-a="crear">Añadir</button></div>')
  else if(a==='crear'){const n=el('nn').value.trim();if(n){D.custom[ses.t].push({id:'c'+Date.now(),s:el('ns').value.trim()||'3 x 10',kg:1,v:[[n,'Ejercicio añadido por ti']]});save();cierra();render()}}
- else if(a==='fin'){if(ses.t==='R')D.rod[hoy()]=+el('rmin').value||0;let W=ses.w;if(!W){W=lunes(hoy());const S=D.weeks[W]||(D.weeks[W]={});if(S[ses.t]!=null&&D.log[W+'|'+ses.t]){tab='hoy';save();render();return}S[ses.t]=dow(hoy())}tab='hoy';marca(W,ses.t,true);sheet('<div style="text-align:center">'+escudo(90)+'<h2>¡Hecho! Una menos.</h2><div class="m">Confío en ti.</div></div>')}
+ else if(a==='fin'){let nota_r='';if(ses.t==='R'){const km=parseFloat(el('rkm').value.replace(',','.'))||0,mn=parseFloat(el('rmin').value.replace(',','.'))||0;if(!(mn>0)||km<0||km>30||(km&&(mn/km<3||mn/km>15)))return sheet('<b>Revisa los datos.</b><div class="m">Los kilómetros y los minutos no cuadran.</div>');const r={d:hoy(),min:mn,km,tipo:rtipo,sens:el('rsens').value};D.rod[r.d]={min:mn,km,tipo:rtipo,sens:r.sens};nota_r=valora(r);save()}let W=ses.w;if(!W){W=lunes(hoy());const S=D.weeks[W]||(D.weeks[W]={});if(S[ses.t]!=null&&D.log[W+'|'+ses.t]){tab='hoy';save();render();if(nota_r)sheet('<b>'+nota_r+'</b>');return}S[ses.t]=dow(hoy())}tab='hoy';marca(W,ses.t,true);sheet('<div style="text-align:center">'+escudo(90)+'<h2>¡Hecho! Una menos.</h2><div class="m">'+(nota_r||'Confío en ti.')+'</div></div>')}
  else if(a==='test'){const s=el('t_'+p).value.trim().replace(',','.');let v=p==='m800'?(/^\d:\d\d$/.test(s)?+s[0]*60+ +s.slice(2):NaN):parseFloat(s);if(!(v>0))return sheet(`<b>Revisa la marca.</b><div class="m">${p==='m800'?'Escríbela así: 3:25':'Escribe solo el número, por ejemplo 9,8'}</div>`);D.tests.push({d:hoy(),p,v});save();render()}
  else if(a==='borratest'){const u=D.tests.map((q,j)=>[q,j]).filter(q=>q[0].p===p).pop();if(u){D.tests.splice(u[1],1);save();render()}}
  else if(a==='pdf')pdf()
