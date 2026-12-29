@@ -1,5 +1,5 @@
 /* Confío · parte actualizable. Sin nombres ni marcas personales: este archivo es público. */
-window.CONFIO_V = 2;
+window.CONFIO_V = 3;
 (function () {
 const DIAS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], DIASL = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const TIPOS = {A:['Gym A','Salto y sprint'],B:['Gym B','Balón y un poco de salto'],R:['Rodaje','Suave, sin agobios'],P1:['Pista 1','Academia'],P2:['Pista 2','Academia']};
@@ -207,7 +207,7 @@ css();
 document.body.innerHTML=`<div class="wm">${escudo(300)}</div><header>${escudo(30)}<h1>Confío</h1></header><main id="app"></main><nav id="nav"></nav><div id="timer"></div><div id="sheet"></div><div id="reto">${escudo(110)}<h2>¿Vas a lograrlo?</h2><div class="m" id="retotxt">Di sí o no</div><button class="g" data-a="si">Sí</button><button data-a="no">No</button></div><div id="splash">${escudo(130)}<h1 style="margin-top:14px">Confío</h1><div class="m">en ti</div></div>`;
 render();avisos();
 setTimeout(()=>{const s=el('splash');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),400)}},1100);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='hoy')render()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(tab==='hoy')render();if(el('sheet').style.display!=='flex'&&window.confioBuscar)window.confioBuscar(false)});
 window.confioSheet=sheet;
 window.confioOK&&window.confioOK();
 })();
