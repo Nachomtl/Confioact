@@ -1,5 +1,5 @@
 /* Confío · parte actualizable. Sin nombres ni marcas personales: este archivo es público. */
-window.CONFIO_V = 4;
+window.CONFIO_V = 5;
 (function () {
 const DIAS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], DIASL = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const TIPOS = {A:['Gym A','Salto y sprint'],B:['Gym B','Balón y un poco de salto'],R:['Rodaje','Suave, sin agobios'],P1:['Pista 1','Academia'],P2:['Pista 2','Academia']};
@@ -30,7 +30,7 @@ const ANIMO = ['Cada sesión cuenta, también las que dan pereza.','No hace falt
 const PRUEBAS = {m800:{n:'800 m',u:'',cinco:210,paso:-11},s60:{n:'60 m',u:' s',cinco:10.40,paso:-0.42},balon:{n:'Balón 3 kg',u:' m',cinco:5.5,paso:1},salto:{n:'Salto',u:' m',cinco:1.85,paso:0.20}};
 
 const KEY='confio_data';
-const base={weeks:{},log:{},sets:{},kg:{},choice:{},hidden:{},custom:{A:[],B:[]},tests:[],rod:{}};
+const base={weeks:{},log:{},sets:{},kg:{},choice:{},hidden:{},custom:{A:[],B:[]},tests:[],rod:{},horas:[],qz:[],semT:{},resta:0};
 let D=base; try{D=Object.assign({},base,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(!D.tests.length && window.CONFIO_SEED && !D.seeded){D.tests.push({d:iso(new Date()),p:'m800',v:CONFIO_SEED.m800});D.seeded=1}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){} avisos()}
@@ -67,13 +67,14 @@ nav button{flex:1;background:none;font-size:12px;color:var(--m);padding:6px 0}na
 #sheet button.full{width:100%;margin-top:8px;text-align:left}
 #timer{position:fixed;bottom:80px;left:14px;right:14px;background:var(--a);color:#1b1400;border-radius:14px;padding:12px;text-align:center;font-weight:700;display:none;z-index:4}
 #sheet{z-index:10}#reto{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;z-index:8}#reto h2{font-size:32px;margin:0}#reto button{width:100%;max-width:320px;font-size:22px;padding:16px}
+.tema{display:block;width:100%;text-align:left;margin:6px 0;background:var(--c)}.card .tema{background:#24396b}
 #splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;transition:opacity .4s}`;document.head.appendChild(s)}
 
 function sheet(h){el('sheet').innerHTML='<div>'+h+'<button class="full" data-a="close">Cerrar</button></div>';el('sheet').style.display='flex'}
 const cierra=()=>el('sheet').style.display='none';
 function render(){
- el('app').innerHTML=(tab==='ses'?vSesion():{hoy:vHoy,semana:vSemana,progreso:vProgreso,mas:vMas}[tab]());
- el('nav').innerHTML=[['hoy','🛡️ Hoy'],['semana','📅 Semana'],['progreso','📈 Progreso'],['mas','⚙️ Más']].map(x=>`<button data-a="tab" data-x="${x[0]}" class="${tab===x[0]?'on':''}">${x[1]}</button>`).join('');
+ el('app').innerHTML=(tab==='ses'?vSesion():{hoy:vHoy,semana:vSemana,estudio:vEstudio,progreso:vProgreso,mas:vMas}[tab]());
+ el('nav').innerHTML=[['hoy','🛡️ Hoy'],['semana','📅 Semana'],['estudio','📚 Estudio'],['progreso','📈 Progreso'],['mas','⚙️ Más']].map(x=>`<button data-a="tab" data-x="${x[0]}" class="${tab===x[0]?'on':''}">${x[1]}</button>`).join('');
 }
 function tarjeta(x){const t=TIPOS[x.t],h=x.l;return `<div class="card"><b>${t[0]}</b> <span class="m">· ${t[1]} · ${DIASL[dow(x.d)]} ${corto(x.d)}</span>
  ${h?`<div class="${h.ok?'':'m'}">${h.ok?'✅ Hecho':'⏭️ Saltado'} <button data-a="undo" data-w="${x.w}" data-t="${x.t}">Deshacer</button></div>`:
@@ -85,6 +86,8 @@ function vHoy(){
  if(falta)o+=`<div class="card" style="border:2px solid var(--no)"><b>Oye, quedó pendiente ${TIPOS[falta.t][0]} del ${DIASL[dow(falta.d)]}. ¿Todo bien?</b><div class="m">Si la mueves, no pierdes la racha.</div><div class="row"><button class="g" data-a="done" data-w="${falta.w}" data-t="${falta.t}">Sí la hice</button><button data-a="mover" data-w="${falta.w}" data-t="${falta.t}">Moverla</button><button data-a="skip" data-w="${falta.w}" data-t="${falta.t}">No pude</button></div></div>`;
  if(!D.weeks[lunes(h)])o+=`<div class="card"><b>Organiza tu semana</b><div class="m">Elige los días según tu trabajo y tu estudio.</div><div class="row"><button class="p f" data-a="tab" data-x="semana">Elegir días</button></div></div>`;
  else o+='<h2>Hoy</h2>'+(ahora.length?ahora.map(tarjeta).join(''):`<div class="card">Hoy no tienes nada puesto. Descansar también entrena.${prox?`<div class="m">Siguiente: ${TIPOS[prox.t][0]}, ${DIASL[dow(prox.d)]} ${corto(prox.d)}</div>`:''}</div>`);
+ const ue=ultimoEstudio();
+ if(!ue||ue<=add(h,-2))o+=`<div class="card"><b>Oye, ¿has hecho algún test de 50 preguntas?</b><div class="m">¿Qué temas has estudiado y cuántas horas?</div><div class="row"><button class="p f" data-a="qz">Apuntar test</button><button class="f" data-a="hor">Apuntar horas</button></div></div>`;
  o+='<h2>Entrenar ahora</h2><div class="row">'+['A','B','R'].map(t=>`<button class="f" data-a="libre" data-t="${t}">${TIPOS[t][0]}</button>`).join('')+'</div>';
  return o;
 }
@@ -152,6 +155,42 @@ function vMas(){return `<div class="card"><b>Mi rutina en PDF</b><div class="m">
 <div class="card"><b>Actualizaciones</b><div class="m">Versión ${window.CONFIO_V}</div><div class="row"><button class="f" data-a="upd">Buscar actualización</button></div></div>
 <div class="card"><b>Copia de seguridad</b><div class="m">Las actualizaciones no borran nada. Guarda una copia por si cambias de móvil.</div><div class="row"><button class="f" data-a="copia">Guardar copia</button><button class="f" data-a="restaurar">Restaurar</button></div></div>`}
 
+
+/* ---------- estudio ---------- */
+const TEMAS=['Constitución (I): estructura y principios','Constitución (II): derechos y garantías','Constitución (III): Corona, Cortes y territorio','Derecho, legalidad y potestad reglamentaria','Comunidad de Madrid y su Estatuto','Administración Local y organización municipal','Reglamento Orgánico del Gobierno municipal','Reglamento de Policía Municipal (1995)','LO 4/2010: régimen disciplinario','Ley 1/2018 de coordinación de Policías Locales','Reglamento Marco (I)','Reglamento Marco (II): formación','Ordenanza del Taxi','Ordenanza de Medio Ambiente Urbano','Ordenanzas de limpieza y salubridad','Ordenanza de Movilidad Sostenible','Ordenanza de contaminación acústica y térmica','Ordenanza de venta ambulante','Espectáculos y actividades recreativas','Tribunales y procedimientos penales','Código Penal (I): garantías e infracción penal','Código Penal (II): penas y extinción','Código Penal (III): homicidio, lesiones, libertad','Código Penal (IV): libertad sexual y patrimonio','Código Penal (V): salud pública','Código Penal (VI): seguridad vial','Código Penal (VII): Administración','Circulación y organismos de tráfico','Señalización y control del tráfico','Denuncias, sanciones e inmovilización','Accidentes de tráfico','Alcoholemia y drogas','Modelo policial y Policías Locales','LO 4/2015 de seguridad ciudadana','LO 4/2000 de extranjería','Ley 5/2002 de drogodependencias','Violencia de género y orden de protección','LO 3/2007 de igualdad','Ley 4/2023: personas trans y LGTBI','Ley 31/1995 de prevención de riesgos'];
+const media=a=>a.length?a.reduce((n,q)=>n+notaQ(q),0)/a.length:null;
+function notaQ(q){return Math.max(0,(q.ok-(D.resta?q.ko/D.resta:0))*10/q.n)}
+const dec=v=>v.toFixed(1).replace('.',',');
+const horasDe=a=>num(a.reduce((n,x)=>n+x.h,0));
+const ultimoEstudio=()=>D.horas.concat(D.qz).map(x=>x.d).sort().pop();
+function frase(m){if(m==null)return 'El primer test es el que más cuesta. Venga, que tú puedes conseguirlo.';if(m>=8)return 'Vas lanzada. Mantén el ritmo.';if(m>=6.5)return 'Muy bien. Cada test te acerca más.';if(m>=5)return 'Ya estás en el aprobado. A por más.';return 'Los fallos de hoy son los aciertos del examen. Tú puedes.'}
+function vEstudio(){
+ const W=lunes(hoy()), sem=D.horas.filter(x=>lunes(x.d)===W), m=media(D.qz), vistos=new Set(D.horas.concat(D.qz).map(x=>x.t).filter(t=>t>0)).size, plan=D.semT[W]||[];
+ let o=`<div class="card"><b class="a">${horasDe(sem)} h</b> esta semana · <b>${horasDe(D.horas)} h</b> en total<div><b>${vistos}</b> de 40 temas tocados</div><div><b>${D.qz.length}</b> tests · media <b class="a">${m==null?'-':dec(m)}</b>${D.qz.length>5?' · últimos 5: '+dec(media(D.qz.slice(-5))):''}</div><div class="m">${frase(m==null?null:media(D.qz.slice(-5)))}</div>${grafica(D.qz.map(q=>({v:notaQ(q)})))}</div>
+ <div class="row"><button class="p f" data-a="qz">📝 He hecho un test</button><button class="g f" data-a="hor">⏱️ He estudiado</button></div>
+ <h2>Temas de esta semana</h2><div class="card">${plan.map(t=>`<button class="tema" data-a="tema" data-t="${t}">${t}. ${TEMAS[t-1]}</button>`).join('')||'<div class="m">Toca un tema de la lista y márcalo para esta semana.</div>'}</div><h2>Los 40 temas</h2>`;
+ TEMAS.forEach((n,i)=>{const t=i+1,h=D.horas.filter(x=>x.t===t),q=D.qz.filter(x=>x.t===t);
+  o+=`<button class="tema" data-a="tema" data-t="${t}">${h.length||q.length?'✅':'⬜'} <b>${t}.</b> ${n}<div class="m">${h.length?horasDe(h)+' h':'sin estudiar'}${q.length?' · '+q.length+' tests · media '+dec(media(q)):''}</div></button>`});
+ if(D.qz.length)o+=`<h2>Últimos tests</h2><div class="card">${D.qz.slice(-5).reverse().map(q=>`<div class="m">${corto(q.d)} · ${q.t?'tema '+q.t:'varios temas'} · ${q.ok}/${q.n} · nota ${dec(notaQ(q))}</div>`).join('')}<div class="row"><button data-a="borraqz">Borrar el último</button></div></div>`;
+ o+=`<div class="card"><label class="m">Cómo se calcula la nota<select data-resta style="width:100%">${[[0,'Los fallos no restan'],[2,'2 fallos restan 1 acierto'],[3,'3 fallos restan 1 acierto'],[4,'4 fallos restan 1 acierto']].map(r=>`<option value="${r[0]}" ${D.resta==r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`;
+ return o;
+}
+const opciones=sel=>`<option value="0">Varios temas / simulacro</option>`+TEMAS.map((n,i)=>`<option value="${i+1}" ${sel===i+1?'selected':''}>${i+1}. ${n}</option>`).join('');
+function fQz(t){sheet(`<b>Apuntar test</b><label class="m">Tema<select id="qt" style="width:100%">${opciones(t)}</select></label><label class="m">Preguntas<input id="qn" inputmode="numeric" value="50"></label><label class="m">Aciertos<input id="qok" inputmode="numeric"></label><label class="m">Fallos<input id="qko" inputmode="numeric"></label><button class="full p" data-a="guardaqz">Guardar</button>`)}
+function fHor(t){sheet(`<b>¿Qué has estudiado?</b><label class="m">Tema<select id="ht" style="width:100%">${opciones(t).replace('Varios temas / simulacro','Repaso general')}</select></label><label class="m">Horas (por ejemplo 1,5)<input id="hh" inputmode="decimal"></label><button class="full p" data-a="guardah">Guardar</button>`)}
+function fTema(t){const W=lunes(hoy()),on=(D.semT[W]||[]).includes(t),h=D.horas.filter(x=>x.t===t),q=D.qz.filter(x=>x.t===t);
+ sheet(`<b>${t}. ${TEMAS[t-1]}</b><div class="m">${horasDe(h)} h estudiadas${q.length?' · media '+dec(media(q)):''}</div><button class="full g" data-a="hor" data-t="${t}">⏱️ Apuntar horas</button><button class="full p" data-a="qz" data-t="${t}">📝 Apuntar test</button><button class="full" data-a="semt" data-t="${t}">${on?'Quitar de esta semana':'⭐ Estudiarlo esta semana'}</button>${h.length?`<button class="full" data-a="borrah" data-t="${t}">Borrar las últimas horas</button>`:''}`)}
+function estudioAccion(a,t){
+ t=+t||0;
+ if(a==='tema')fTema(t);else if(a==='qz')fQz(t);else if(a==='hor')fHor(t);
+ else if(a==='semt'){const W=lunes(hoy()),l=D.semT[W]||(D.semT[W]=[]),j=l.indexOf(t);j<0?l.push(t):l.splice(j,1);save();cierra();render()}
+ else if(a==='borrah'){const j=D.horas.map(x=>x.t).lastIndexOf(t);if(j>=0)D.horas.splice(j,1);save();cierra();render()}
+ else if(a==='borraqz'){D.qz.pop();save();render()}
+ else if(a==='guardah'){const h=parseFloat(el('hh').value.replace(',','.'));if(!(h>0&&h<=16))return el('hh').focus();D.horas.push({d:hoy(),t:+el('ht').value,h});save();render();sheet('<h2>¡Apuntado!</h2><div class="m">Cada hora cuenta. Venga, que tú puedes conseguirlo.</div>')}
+ else if(a==='guardaqz'){const n=+el('qn').value,ok=+el('qok').value,ko=+el('qko').value||0;if(!(n>0&&el('qok').value!==''&&ok>=0&&ko>=0&&ok+ko<=n))return sheet('<b>Las cuentas no salen.</b><div class="m">Aciertos más fallos no pueden pasar del total de preguntas.</div><button class="full p" data-a="qz">Volver a intentarlo</button>');const q={d:hoy(),t:+el('qt').value,n,ok,ko};D.qz.push(q);save();render();sheet('<h2>Nota '+dec(notaQ(q))+'</h2><div>Tu media: '+dec(media(D.qz))+'</div><div class="m">'+frase(notaQ(q))+'</div>')}
+ else return false;
+ return true;
+}
 /* ---------- archivos ---------- */
 async function entrega(nombre,texto,b64){
  const C=window.Capacitor,P=C&&C.Plugins;
@@ -176,6 +215,9 @@ let tAv;function avisos(){clearTimeout(tAv);tAv=setTimeout(async()=>{
  const pon=(d,h,title,body)=>{const at=parse(d);at.setHours(h,0,0,0);if(at>now)l.push({id:id++,title,body,schedule:{at,allowWhileIdle:true}})};
  for(const x of sesiones()){if(x.l||x.t[0]==='P'||x.d>add(hoy(),21))continue;pon(x.d,9,'Hoy toca '+TIPOS[x.t][0],TIPOS[x.t][1]+'. Confío en ti.');pon(add(x.d,1),10,'Oye, ¿todo bien?','Quedó pendiente '+TIPOS[x.t][0]+'. Muévela y no pierdas la racha.')}
  for(let i=0;i<4;i++)pon(add(lunes(hoy()),6+7*i),22,'Organiza tu semana','Elige tus días de gym y rodaje.');
+ const ult=ultimoEstudio()||hoy(), msg=['¿Has hecho algún test de 50 preguntas?','¿Qué temas has estudiado y cuántas horas?','Venga, que tú puedes conseguirlo. Un test corto y listo.'];
+ for(let i=0;i<9;i++)pon(add(ult,2+i*2),19,'Confío · Estudio',msg[i%3]);
+ if((+localStorage.confio_notif||0)<window.CONFIO_V){l.push({id:900,title:'Confío se ha actualizado',body:'Ya tienes el apartado de Estudio con los 40 temas.',schedule:{at:new Date(Date.now()+4000)}});localStorage.confio_notif=window.CONFIO_V}
  if(l.length)await N.schedule({notifications:l})}catch(e){}},600)}
 
 /* ---------- acciones ---------- */
@@ -190,7 +232,9 @@ document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-a]');if(!b){if(ev.target.id==='sheet')cierra();return}
  const {a,x,w,t,i,id,d,p,r}=b.dataset;
  if(a==='close')return cierra();
- if(a==='si'||a==='no'){const R=el('reto');R.innerHTML=escudo(110)+'<h2>'+(a==='si'?'Así se habla. ¡A por ello!':'Hoy dudas, y no pasa nada. Yo confío en ti.')+'</h2>';return setTimeout(()=>R.remove(),a==='si'?1100:2200)}
+ if(a==='ir'){el('reto').remove();tab=x;render();return}
+ if(estudioAccion(a,t))return;
+ if(a==='si'||a==='no'){const R=el('reto');R.innerHTML=escudo(110)+'<h2>'+(a==='si'?'Así se habla. ¡A por ello!':'Hoy dudas, y no pasa nada. Yo confío en ti.')+'</h2>';return setTimeout(()=>{R.innerHTML=escudo(110)+'<h2>¿Qué toca ahora?</h2><button class="g" data-a="ir" data-x="hoy">🏃‍♀️ Entrenamiento</button><button class="p" data-a="ir" data-x="estudio">📚 Estudio</button>'},a==='si'?1100:2200)}
  if(a==='tab'){tab=x;render();scrollTo(0,0)}
  else if(a==='sem'){semana=add(semana,+x);render()}
  else if(a==='dia'){const W=D.weeks[semana]||(D.weeks[semana]={});if(W[t]===+i)delete W[t];else W[t]=+i;save();render()}
@@ -221,7 +265,7 @@ document.addEventListener('click',ev=>{
  else if(a==='copia')entrega('confio-copia.json',JSON.stringify(D))
  else if(a==='restaurar')sheet('<b>Restaurar copia</b><div class="m">Sustituye lo que hay ahora.</div><input type="file" id="fich" accept=".json,application/json">')
 });
-document.addEventListener('change',ev=>{if(ev.target.id!=='fich')return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.weeks||!o.log)throw 0;D=Object.assign({},base,o);save();cierra();render()}catch(e){sheet('<b>Ese archivo no es una copia de Confío.</b>')}};r.readAsText(ev.target.files[0])});
+document.addEventListener('change',ev=>{if(ev.target.dataset.resta!=null){D.resta=+ev.target.value;save();render();return}if(ev.target.id!=='fich')return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.weeks||!o.log)throw 0;D=Object.assign({},base,o);save();cierra();render()}catch(e){sheet('<b>Ese archivo no es una copia de Confío.</b>')}};r.readAsText(ev.target.files[0])});
 
 css();
 document.body.innerHTML=`<div class="wm">${escudo(300)}</div><header>${escudo(30)}<h1>Confío</h1></header><main id="app"></main><nav id="nav"></nav><div id="timer"></div><div id="sheet"></div><div id="reto">${escudo(110)}<h2>¿Vas a lograrlo?</h2><div class="m" id="retotxt">Di sí o no</div><button class="g" data-a="si">Sí</button><button data-a="no">No</button></div><div id="splash">${escudo(130)}<h1 style="margin-top:14px">Confío</h1><div class="m">en ti</div></div>`;
