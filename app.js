@@ -1,5 +1,5 @@
 /* Confío · parte actualizable. Sin nombres ni marcas personales: este archivo es público. */
-window.CONFIO_V = 5;
+window.CONFIO_V = 6;
 (function () {
 const DIAS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], DIASL = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const TIPOS = {A:['Gym A','Salto y sprint'],B:['Gym B','Balón y un poco de salto'],R:['Rodaje','Suave, sin agobios'],P1:['Pista 1','Academia'],P2:['Pista 2','Academia']};
@@ -46,7 +46,7 @@ const sesiones=()=>{const r=[];for(const w in D.weeks)for(const t in D.weeks[w])
 function racha(){let n=0;const s=sesiones().filter(x=>x.d<hoy()||x.l).reverse();for(const x of s){if(x.l&&x.l.ok)n++;else if(x.l||x.t[0]!=='P')break}return n}
 
 /* ---------- pantallas ---------- */
-let rtipo='S', tab='hoy', ses=null, modo='', semana=lunes(hoy());
+let zona='gym', rtipo='S', tab='hoy', ses=null, modo='', semana=lunes(hoy());
 const escudo=(z)=>`<svg width="${z}" height="${z*1.15}" viewBox="0 0 100 115" aria-hidden="true"><path d="M8 12 Q50 -4 92 12 L90 62 Q84 96 50 112 Q16 96 10 62Z" fill="#14387f" stroke="#f2c14e" stroke-width="5"/><g fill="#fff">${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${18+i*8}" y="${i%2?33:25}" width="8" height="8"/>`).join('')}</g><path d="M50 90 C20 70 27 50 40 52 C46 53 50 59 50 59 C50 59 54 53 60 52 C73 50 80 70 50 90Z" fill="#e5484d"/><circle cx="50" cy="15" r="4" fill="#f2c14e"/><circle cx="34" cy="17" r="3" fill="#f2c14e"/><circle cx="66" cy="17" r="3" fill="#f2c14e"/></svg>`;
 function css(){const s=document.createElement('style');s.textContent=`
 :root{--bg:#0b1630;--c:#14244a;--t:#eef3ff;--m:#9fb0d6;--a:#f2c14e;--ok:#3ecf8e;--no:#e5484d}
@@ -68,13 +68,19 @@ nav button{flex:1;background:none;font-size:12px;color:var(--m);padding:6px 0}na
 #timer{position:fixed;bottom:80px;left:14px;right:14px;background:var(--a);color:#1b1400;border-radius:14px;padding:12px;text-align:center;font-weight:700;display:none;z-index:4}
 #sheet{z-index:10}#reto{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;z-index:8}#reto h2{font-size:32px;margin:0}#reto button{width:100%;max-width:320px;font-size:22px;padding:16px}
 .tema{display:block;width:100%;text-align:left;margin:6px 0;background:var(--c)}.card .tema{background:#24396b}
+body.est,#reto.est{--bg:#17102e;--c:#2a1f4d;--a:#c9a7ff}body.est button:not(.p):not(.g):not(.on),body.est select{background:#3d2e6b}body.est input{background:#1f1640;border-color:#4b3a80}body.est nav{background:#110b24}body.est nav button{background:none!important}body.est header{border-image:linear-gradient(90deg,#c9a7ff,#5b3fd6) 8}body.est .wm{display:none}
+.cifra{text-align:center;margin:0}.cifra b{display:block;font-size:32px}.barra{height:6px;background:#0006;border-radius:3px;margin:5px 0;overflow:hidden}.barra i{display:block;height:100%}
 #splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;transition:opacity .4s}`;document.head.appendChild(s)}
 
+const ELIGE='<h2>¿Qué toca ahora?</h2><button class="g" data-a="ir" data-x="gym">🏃‍♀️ Gimnasio</button><button class="p" data-a="ir" data-x="est">📚 Estudio</button>';
+function entra(z){zona=z;tab=z==='est'?'estudio':'hoy';render();scrollTo(0,0);let R=el('reto');if(!R){R=document.createElement('div');R.id='reto';document.body.appendChild(R)}
+ R.className=z==='est'?'est':'';R.innerHTML='<div style="font-size:76px">'+(z==='est'?'📚':'🏋️‍♀️')+'</div><h2>'+(z==='est'?'Hora de estudiar':'A entrenar')+'</h2><div class="m">'+(z==='est'?'Un tema más cerca de la plaza.':'Cada serie te acerca a las físicas.')+'</div>';setTimeout(()=>R.remove(),1500)}
 function sheet(h){el('sheet').innerHTML='<div>'+h+'<button class="full" data-a="close">Cerrar</button></div>';el('sheet').style.display='flex'}
 const cierra=()=>el('sheet').style.display='none';
 function render(){
- el('app').innerHTML=(tab==='ses'?vSesion():{hoy:vHoy,semana:vSemana,estudio:vEstudio,progreso:vProgreso,mas:vMas}[tab]());
- el('nav').innerHTML=[['hoy','🛡️ Hoy'],['semana','📅 Semana'],['estudio','📚 Estudio'],['progreso','📈 Progreso'],['mas','⚙️ Más']].map(x=>`<button data-a="tab" data-x="${x[0]}" class="${tab===x[0]?'on':''}">${x[1]}</button>`).join('');
+ document.body.classList.toggle('est',zona==='est');el('titulo').textContent=zona==='est'?'Confío · Estudio':'Confío · Gym';
+ el('app').innerHTML=(tab==='ses'?vSesion():{hoy:vHoy,semana:vSemana,estudio:vEstudio,temas:vTemas,eprog:vEProg,progreso:vProgreso,mas:vMas}[tab]());
+ el('nav').innerHTML=(zona==='est'?[['estudio','📚 Inicio'],['temas','🗂️ Temas'],['eprog','📈 Progreso'],['mas','⚙️ Más']]:[['hoy','🛡️ Hoy'],['semana','📅 Semana'],['progreso','📈 Progreso'],['mas','⚙️ Más']]).map(x=>`<button data-a="tab" data-x="${x[0]}" class="${tab===x[0]?'on':''}">${x[1]}</button>`).join('');
 }
 function tarjeta(x){const t=TIPOS[x.t],h=x.l;return `<div class="card"><b>${t[0]}</b> <span class="m">· ${t[1]} · ${DIASL[dow(x.d)]} ${corto(x.d)}</span>
  ${h?`<div class="${h.ok?'':'m'}">${h.ok?'✅ Hecho':'⏭️ Saltado'} <button data-a="undo" data-w="${x.w}" data-t="${x.t}">Deshacer</button></div>`:
@@ -86,8 +92,6 @@ function vHoy(){
  if(falta)o+=`<div class="card" style="border:2px solid var(--no)"><b>Oye, quedó pendiente ${TIPOS[falta.t][0]} del ${DIASL[dow(falta.d)]}. ¿Todo bien?</b><div class="m">Si la mueves, no pierdes la racha.</div><div class="row"><button class="g" data-a="done" data-w="${falta.w}" data-t="${falta.t}">Sí la hice</button><button data-a="mover" data-w="${falta.w}" data-t="${falta.t}">Moverla</button><button data-a="skip" data-w="${falta.w}" data-t="${falta.t}">No pude</button></div></div>`;
  if(!D.weeks[lunes(h)])o+=`<div class="card"><b>Organiza tu semana</b><div class="m">Elige los días según tu trabajo y tu estudio.</div><div class="row"><button class="p f" data-a="tab" data-x="semana">Elegir días</button></div></div>`;
  else o+='<h2>Hoy</h2>'+(ahora.length?ahora.map(tarjeta).join(''):`<div class="card">Hoy no tienes nada puesto. Descansar también entrena.${prox?`<div class="m">Siguiente: ${TIPOS[prox.t][0]}, ${DIASL[dow(prox.d)]} ${corto(prox.d)}</div>`:''}</div>`);
- const ue=ultimoEstudio();
- if(!ue||ue<=add(h,-2))o+=`<div class="card"><b>Oye, ¿has hecho algún test de 50 preguntas?</b><div class="m">¿Qué temas has estudiado y cuántas horas?</div><div class="row"><button class="p f" data-a="qz">Apuntar test</button><button class="f" data-a="hor">Apuntar horas</button></div></div>`;
  o+='<h2>Entrenar ahora</h2><div class="row">'+['A','B','R'].map(t=>`<button class="f" data-a="libre" data-t="${t}">${TIPOS[t][0]}</button>`).join('')+'</div>';
  return o;
 }
@@ -159,27 +163,40 @@ function vMas(){return `<div class="card"><b>Mi rutina en PDF</b><div class="m">
 /* ---------- estudio ---------- */
 const TEMAS=['Constitución (I): estructura y principios','Constitución (II): derechos y garantías','Constitución (III): Corona, Cortes y territorio','Derecho, legalidad y potestad reglamentaria','Comunidad de Madrid y su Estatuto','Administración Local y organización municipal','Reglamento Orgánico del Gobierno municipal','Reglamento de Policía Municipal (1995)','LO 4/2010: régimen disciplinario','Ley 1/2018 de coordinación de Policías Locales','Reglamento Marco (I)','Reglamento Marco (II): formación','Ordenanza del Taxi','Ordenanza de Medio Ambiente Urbano','Ordenanzas de limpieza y salubridad','Ordenanza de Movilidad Sostenible','Ordenanza de contaminación acústica y térmica','Ordenanza de venta ambulante','Espectáculos y actividades recreativas','Tribunales y procedimientos penales','Código Penal (I): garantías e infracción penal','Código Penal (II): penas y extinción','Código Penal (III): homicidio, lesiones, libertad','Código Penal (IV): libertad sexual y patrimonio','Código Penal (V): salud pública','Código Penal (VI): seguridad vial','Código Penal (VII): Administración','Circulación y organismos de tráfico','Señalización y control del tráfico','Denuncias, sanciones e inmovilización','Accidentes de tráfico','Alcoholemia y drogas','Modelo policial y Policías Locales','LO 4/2015 de seguridad ciudadana','LO 4/2000 de extranjería','Ley 5/2002 de drogodependencias','Violencia de género y orden de protección','LO 3/2007 de igualdad','Ley 4/2023: personas trans y LGTBI','Ley 31/1995 de prevención de riesgos'];
 const media=a=>a.length?a.reduce((n,q)=>n+notaQ(q),0)/a.length:null;
-function notaQ(q){return Math.max(0,(q.ok-(D.resta?q.ko/D.resta:0))*10/q.n)}
+function notaQ(q){return q.nota!=null?q.nota:Math.max(0,q.ok*10/q.n)}
 const dec=v=>v.toFixed(1).replace('.',',');
 const horasDe=a=>num(a.reduce((n,x)=>n+x.h,0));
 const ultimoEstudio=()=>D.horas.concat(D.qz).map(x=>x.d).sort().pop();
 function frase(m){if(m==null)return 'El primer test es el que más cuesta. Venga, que tú puedes conseguirlo.';if(m>=8)return 'Vas lanzada. Mantén el ritmo.';if(m>=6.5)return 'Muy bien. Cada test te acerca más.';if(m>=5)return 'Ya estás en el aprobado. A por más.';return 'Los fallos de hoy son los aciertos del examen. Tú puedes.'}
+const delTema=t=>{const h=D.horas.filter(x=>x.t===t),q=D.qz.filter(x=>x.t===t);return {t,h:h.reduce((n,x)=>n+x.h,0),q,m:media(q)}};
+const color=m=>m==null?'var(--m)':m>=7?'var(--ok)':m>=5?'var(--a)':'var(--no)';
+const barra=(v,max,c)=>`<div class="barra"><i style="width:${Math.min(100,v*100/max)}%;background:${c}"></i></div>`;
 function vEstudio(){
- const W=lunes(hoy()), sem=D.horas.filter(x=>lunes(x.d)===W), m=media(D.qz), vistos=new Set(D.horas.concat(D.qz).map(x=>x.t).filter(t=>t>0)).size, plan=D.semT[W]||[];
- let o=`<div class="card"><b class="a">${horasDe(sem)} h</b> esta semana · <b>${horasDe(D.horas)} h</b> en total<div><b>${vistos}</b> de 40 temas tocados</div><div><b>${D.qz.length}</b> tests · media <b class="a">${m==null?'-':dec(m)}</b>${D.qz.length>5?' · últimos 5: '+dec(media(D.qz.slice(-5))):''}</div><div class="m">${frase(m==null?null:media(D.qz.slice(-5)))}</div>${grafica(D.qz.map(q=>({v:notaQ(q)})))}</div>
- <div class="row"><button class="p f" data-a="qz">📝 He hecho un test</button><button class="g f" data-a="hor">⏱️ He estudiado</button></div>
- <h2>Temas de esta semana</h2><div class="card">${plan.map(t=>`<button class="tema" data-a="tema" data-t="${t}">${t}. ${TEMAS[t-1]}</button>`).join('')||'<div class="m">Toca un tema de la lista y márcalo para esta semana.</div>'}</div><h2>Los 40 temas</h2>`;
- TEMAS.forEach((n,i)=>{const t=i+1,h=D.horas.filter(x=>x.t===t),q=D.qz.filter(x=>x.t===t);
-  o+=`<button class="tema" data-a="tema" data-t="${t}">${h.length||q.length?'✅':'⬜'} <b>${t}.</b> ${n}<div class="m">${h.length?horasDe(h)+' h':'sin estudiar'}${q.length?' · '+q.length+' tests · media '+dec(media(q)):''}</div></button>`});
- if(D.qz.length)o+=`<h2>Últimos tests</h2><div class="card">${D.qz.slice(-5).reverse().map(q=>`<div class="m">${corto(q.d)} · ${q.t?'tema '+q.t:'varios temas'} · ${q.ok}/${q.n} · nota ${dec(notaQ(q))}</div>`).join('')}<div class="row"><button data-a="borraqz">Borrar el último</button></div></div>`;
- o+=`<div class="card"><label class="m">Cómo se calcula la nota<select data-resta style="width:100%">${[[0,'Los fallos no restan'],[2,'2 fallos restan 1 acierto'],[3,'3 fallos restan 1 acierto'],[4,'4 fallos restan 1 acierto']].map(r=>`<option value="${r[0]}" ${D.resta==r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`;
+ const W=lunes(hoy()), sem=D.horas.filter(x=>lunes(x.d)===W), m=media(D.qz), plan=D.semT[W]||[], ue=ultimoEstudio(), falta=!ue||ue<=add(hoy(),-2);
+ return `<div class="card"><h2 style="margin:0">${falta?'Oye, ¿has hecho algún test?':'Buen ritmo, sigue así'}</h2><div class="m">${falta?'¿Qué temas has estudiado y cuántas horas?':frase(m==null?null:media(D.qz.slice(-5)))}</div></div>
+ <div class="row"><div class="card f cifra"><b>${horasDe(sem)}</b><span class="m">horas esta semana</span></div><div class="card f cifra"><b style="color:${color(m)}">${m==null?'-':dec(m)}</b><span class="m">media de tests</span></div></div>
+ <div class="row"><button class="p f" data-a="qz">📝 Apuntar nota</button><button class="g f" data-a="hor">⏱️ He estudiado</button></div>
+ <h2>Temas de esta semana</h2><div class="card">${plan.map(t=>`<button class="tema" data-a="tema" data-t="${t}">${t}. ${TEMAS[t-1]}</button>`).join('')||'<div class="m">Entra en Temas, toca uno y márcalo para esta semana.</div>'}</div>`;
+}
+function vTemas(){
+ return '<h2>Los 40 temas</h2>'+TEMAS.map((n,i)=>{const x=delTema(i+1);return `<button class="tema" data-a="tema" data-t="${x.t}">${x.h||x.q.length?'✅':'⬜'} <b>${x.t}.</b> ${n}<div class="m">${x.h?num(x.h)+' h':'sin horas'}${x.m!=null?` · nota media <b style="color:${color(x.m)}">${dec(x.m)}</b>`:' · sin nota'}</div>${x.m!=null?barra(x.m,10,color(x.m)):''}</button>`}).join('');
+}
+function vEProg(){
+ const T=TEMAS.map((n,i)=>delTema(i+1)), con=T.filter(x=>x.m!=null).sort((a,b)=>b.m-a.m), vistos=T.filter(x=>x.h||x.q.length), maxH=Math.max(1,...T.map(x=>x.h));
+ const fila=x=>`<button class="tema" data-a="tema" data-t="${x.t}">${x.t}. ${TEMAS[x.t-1]} <b style="color:${color(x.m)};float:right">${dec(x.m)}</b></button>`;
+ const mitad=Math.min(3,Math.ceil(con.length/2)), mejor=con.slice(0,mitad), peor=con.slice(mitad).slice(-3).reverse(), m=media(D.qz);
+ let o=`<div class="card"><b>${vistos.length} de 40</b> temas tocados${barra(vistos.length,40,'var(--a)')}<div><b>${horasDe(D.horas)} h</b> en total · <b>${D.qz.length}</b> notas · media <b style="color:${color(m)}">${m==null?'-':dec(m)}</b>${D.qz.length>5?' · últimas 5: '+dec(media(D.qz.slice(-5))):''}</div>${grafica(D.qz.map(q=>({v:notaQ(q)})))}</div>`;
+ if(mejor.length)o+='<h2>💪 Van mejor</h2>'+mejor.map(fila).join('');
+ if(peor.length)o+='<h2>🔁 A repasar</h2>'+peor.map(fila).join('');
+ if(vistos.some(x=>x.h))o+='<h2>Horas por tema</h2><div class="card">'+vistos.filter(x=>x.h).map(x=>`<div class="m">Tema ${x.t} · ${num(x.h)} h${barra(x.h,maxH,'var(--ok)')}</div>`).join('')+'</div>';
+ if(D.qz.length)o+=`<h2>Últimas notas</h2><div class="card">${D.qz.slice(-6).reverse().map(q=>`<div class="m">${corto(q.d)} · ${q.t?'tema '+q.t:'varios temas'} · nota ${dec(notaQ(q))}</div>`).join('')}<div class="row"><button data-a="borraqz">Borrar la última</button></div></div>`;
  return o;
 }
 const opciones=sel=>`<option value="0">Varios temas / simulacro</option>`+TEMAS.map((n,i)=>`<option value="${i+1}" ${sel===i+1?'selected':''}>${i+1}. ${n}</option>`).join('');
-function fQz(t){sheet(`<b>Apuntar test</b><label class="m">Tema<select id="qt" style="width:100%">${opciones(t)}</select></label><label class="m">Preguntas<input id="qn" inputmode="numeric" value="50"></label><label class="m">Aciertos<input id="qok" inputmode="numeric"></label><label class="m">Fallos<input id="qko" inputmode="numeric"></label><button class="full p" data-a="guardaqz">Guardar</button>`)}
+function fQz(t){sheet(`<b>Apuntar nota</b><label class="m">Tema<select id="qt" style="width:100%">${opciones(t)}</select></label><label class="m">¿Qué nota has sacado? (de 0 a 10)<input id="qnota" inputmode="decimal" placeholder="ej. 7,5"></label><button class="full p" data-a="guardaqz">Guardar</button>`)}
 function fHor(t){sheet(`<b>¿Qué has estudiado?</b><label class="m">Tema<select id="ht" style="width:100%">${opciones(t).replace('Varios temas / simulacro','Repaso general')}</select></label><label class="m">Horas (por ejemplo 1,5)<input id="hh" inputmode="decimal"></label><button class="full p" data-a="guardah">Guardar</button>`)}
-function fTema(t){const W=lunes(hoy()),on=(D.semT[W]||[]).includes(t),h=D.horas.filter(x=>x.t===t),q=D.qz.filter(x=>x.t===t);
- sheet(`<b>${t}. ${TEMAS[t-1]}</b><div class="m">${horasDe(h)} h estudiadas${q.length?' · media '+dec(media(q)):''}</div><button class="full g" data-a="hor" data-t="${t}">⏱️ Apuntar horas</button><button class="full p" data-a="qz" data-t="${t}">📝 Apuntar test</button><button class="full" data-a="semt" data-t="${t}">${on?'Quitar de esta semana':'⭐ Estudiarlo esta semana'}</button>${h.length?`<button class="full" data-a="borrah" data-t="${t}">Borrar las últimas horas</button>`:''}`)}
+function fTema(t){const g=grafica(delTema(t).q.map(q=>({v:notaQ(q)}))),W=lunes(hoy()),on=(D.semT[W]||[]).includes(t),h=D.horas.filter(x=>x.t===t),q=D.qz.filter(x=>x.t===t);
+ sheet(`<b>${t}. ${TEMAS[t-1]}</b><div class="m">${horasDe(h)} h estudiadas${q.length?' · '+q.length+' notas · media '+dec(media(q)):''}</div>${g}<button class="full g" data-a="hor" data-t="${t}">⏱️ Apuntar horas</button><button class="full p" data-a="qz" data-t="${t}">📝 Apuntar test</button><button class="full" data-a="semt" data-t="${t}">${on?'Quitar de esta semana':'⭐ Estudiarlo esta semana'}</button>${h.length?`<button class="full" data-a="borrah" data-t="${t}">Borrar las últimas horas</button>`:''}`)}
 function estudioAccion(a,t){
  t=+t||0;
  if(a==='tema')fTema(t);else if(a==='qz')fQz(t);else if(a==='hor')fHor(t);
@@ -187,7 +204,7 @@ function estudioAccion(a,t){
  else if(a==='borrah'){const j=D.horas.map(x=>x.t).lastIndexOf(t);if(j>=0)D.horas.splice(j,1);save();cierra();render()}
  else if(a==='borraqz'){D.qz.pop();save();render()}
  else if(a==='guardah'){const h=parseFloat(el('hh').value.replace(',','.'));if(!(h>0&&h<=16))return el('hh').focus();D.horas.push({d:hoy(),t:+el('ht').value,h});save();render();sheet('<h2>¡Apuntado!</h2><div class="m">Cada hora cuenta. Venga, que tú puedes conseguirlo.</div>')}
- else if(a==='guardaqz'){const n=+el('qn').value,ok=+el('qok').value,ko=+el('qko').value||0;if(!(n>0&&el('qok').value!==''&&ok>=0&&ko>=0&&ok+ko<=n))return sheet('<b>Las cuentas no salen.</b><div class="m">Aciertos más fallos no pueden pasar del total de preguntas.</div><button class="full p" data-a="qz">Volver a intentarlo</button>');const q={d:hoy(),t:+el('qt').value,n,ok,ko};D.qz.push(q);save();render();sheet('<h2>Nota '+dec(notaQ(q))+'</h2><div>Tu media: '+dec(media(D.qz))+'</div><div class="m">'+frase(notaQ(q))+'</div>')}
+ else if(a==='guardaqz'){const v=el('qnota').value.trim().replace(',','.'),nota=+v;if(!(v!==''&&nota>=0&&nota<=10))return el('qnota').focus();const q={d:hoy(),t:+el('qt').value,nota};D.qz.push(q);save();render();sheet('<h2>Nota '+dec(nota)+'</h2><div>Tu media: '+dec(media(D.qz))+'</div><div class="m">'+frase(nota)+'</div>')}
  else return false;
  return true;
 }
@@ -217,7 +234,7 @@ let tAv;function avisos(){clearTimeout(tAv);tAv=setTimeout(async()=>{
  for(let i=0;i<4;i++)pon(add(lunes(hoy()),6+7*i),22,'Organiza tu semana','Elige tus días de gym y rodaje.');
  const ult=ultimoEstudio()||hoy(), msg=['¿Has hecho algún test de 50 preguntas?','¿Qué temas has estudiado y cuántas horas?','Venga, que tú puedes conseguirlo. Un test corto y listo.'];
  for(let i=0;i<9;i++)pon(add(ult,2+i*2),19,'Confío · Estudio',msg[i%3]);
- if((+localStorage.confio_notif||0)<window.CONFIO_V){l.push({id:900,title:'Confío se ha actualizado',body:'Ya tienes el apartado de Estudio con los 40 temas.',schedule:{at:new Date(Date.now()+4000)}});localStorage.confio_notif=window.CONFIO_V}
+ if((+localStorage.confio_notif||0)<window.CONFIO_V){l.push({id:900,title:'Confío se ha actualizado',body:'Ya tienes las últimas mejoras. Entra a verlas.',schedule:{at:new Date(Date.now()+4000)}});localStorage.confio_notif=window.CONFIO_V}
  if(l.length)await N.schedule({notifications:l})}catch(e){}},600)}
 
 /* ---------- acciones ---------- */
@@ -232,9 +249,10 @@ document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-a]');if(!b){if(ev.target.id==='sheet')cierra();return}
  const {a,x,w,t,i,id,d,p,r}=b.dataset;
  if(a==='close')return cierra();
- if(a==='ir'){el('reto').remove();tab=x;render();return}
+ if(a==='ir')return entra(x);
+ if(a==='cambia'){if(el('reto'))return;const R=document.createElement('div');R.id='reto';R.innerHTML=escudo(110)+ELIGE;document.body.appendChild(R);return}
  if(estudioAccion(a,t))return;
- if(a==='si'||a==='no'){const R=el('reto');R.innerHTML=escudo(110)+'<h2>'+(a==='si'?'Así se habla. ¡A por ello!':'Hoy dudas, y no pasa nada. Yo confío en ti.')+'</h2>';return setTimeout(()=>{R.innerHTML=escudo(110)+'<h2>¿Qué toca ahora?</h2><button class="g" data-a="ir" data-x="hoy">🏃‍♀️ Entrenamiento</button><button class="p" data-a="ir" data-x="estudio">📚 Estudio</button>'},a==='si'?1100:2200)}
+ if(a==='si'||a==='no'){const R=el('reto');R.innerHTML=escudo(110)+'<h2>'+(a==='si'?'Así se habla. ¡A por ello!':'Hoy dudas, y no pasa nada. Yo confío en ti.')+'</h2>';return setTimeout(()=>{R.innerHTML=escudo(110)+ELIGE},a==='si'?1100:2200)}
  if(a==='tab'){tab=x;render();scrollTo(0,0)}
  else if(a==='sem'){semana=add(semana,+x);render()}
  else if(a==='dia'){const W=D.weeks[semana]||(D.weeks[semana]={});if(W[t]===+i)delete W[t];else W[t]=+i;save();render()}
@@ -267,8 +285,8 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{if(ev.target.dataset.resta!=null){D.resta=+ev.target.value;save();render();return}if(ev.target.id!=='fich')return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.weeks||!o.log)throw 0;D=Object.assign({},base,o);save();cierra();render()}catch(e){sheet('<b>Ese archivo no es una copia de Confío.</b>')}};r.readAsText(ev.target.files[0])});
 
-css();
-document.body.innerHTML=`<div class="wm">${escudo(300)}</div><header>${escudo(30)}<h1>Confío</h1></header><main id="app"></main><nav id="nav"></nav><div id="timer"></div><div id="sheet"></div><div id="reto">${escudo(110)}<h2>¿Vas a lograrlo?</h2><div class="m" id="retotxt">Di sí o no</div><button class="g" data-a="si">Sí</button><button data-a="no">No</button></div><div id="splash">${escudo(130)}<h1 style="margin-top:14px">Confío</h1><div class="m">en ti</div></div>`;
+css();document.body.style.background='';
+document.body.innerHTML=`<div class="wm">${escudo(300)}</div><header>${escudo(30)}<h1 id="titulo">Confío</h1><button data-a="cambia">🔄 Cambiar</button></header><main id="app"></main><nav id="nav"></nav><div id="timer"></div><div id="sheet"></div><div id="reto">${escudo(110)}<h2>¿Vas a lograrlo?</h2><div class="m" id="retotxt">Di sí o no</div><button class="g" data-a="si">Sí</button><button data-a="no">No</button></div><div id="splash">${escudo(130)}<h1 style="margin-top:14px">Confío</h1><div class="m">en ti</div></div>`;
 render();avisos();
 setTimeout(()=>{const s=el('splash');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),400)}},1100);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(tab==='hoy')render();if(el('sheet').style.display!=='flex'&&window.confioBuscar)window.confioBuscar(false)});
